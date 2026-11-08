@@ -173,7 +173,20 @@
     const sendBtn = document.getElementById('send');
 
     // Fake identity for now
-    const MY_NAME = 'You';
+    // ---- Anonymous identity ----
+const ADJ = ['Shadow','Neon','Silent','Crimson','Frost','Iron','Lunar','Rapid','Ghost','Wild','Dark','Swift','Amber','Storm','Nova','Echo'];
+const NOUN = ['Fox','Wolf','Hawk','Tiger','Raven','Viper','Bear','Lynx','Falcon','Panther','Cobra','Owl','Shark','Dragon','Comet','Blade'];
+function randomHandle() {
+  const a = ADJ[Math.floor(Math.random() * ADJ.length)];
+  const n = NOUN[Math.floor(Math.random() * NOUN.length)];
+  const num = Math.floor(Math.random() * 90) + 10;
+  return a + n + num;
+}
+let MY_NAME = localStorage.getItem('gc_handle');
+if (!MY_NAME) {
+  MY_NAME = randomHandle();
+  localStorage.setItem('gc_handle', MY_NAME);
+                                               }
 
     const seed = [
       { name: 'Nova',   text: 'hey everyone, first time here 👋' },
