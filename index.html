@@ -157,24 +157,27 @@
   </div>
 
   <script>
-    // ---- Fake data for Day 2 (replaced with Firebase on Day 3) ----
-    const COLORS = ['#6ee7ff','#a78bfa','#f472b6','#facc15','#34d399','#fb923c','#60a5fa'];
-    function colorFor(name) {
-      let hash = 0;
-      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-      return COLORS[Math.abs(hash) % COLORS.length];
-    }
-    function timeNow() {
-      const d = new Date();
-      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
-    }
+    // ---- Supabase connection ----
+const SUPABASE_URL = 'https://kkeflppljnbjukqyvjyy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_t1c4zM_0sXeL9sl8_nwL1Q_DxqsFgU7';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const messagesEl = document.getElementById('messages');
-    const inputEl = document.getElementById('input');
-    const sendBtn = document.getElementById('send');
+const COLORS = ['#6ee7ff','#a78bfa','#f472b6','#facc15','#34d399','#fb923c','#60a5fa'];
+function colorFor(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return COLORS[Math.abs(hash) % COLORS.length];
+}
+function timeNow(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
 
-    // Fake identity for now
-    // ---- Anonymous identity ----
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+
+// ---- Anonymous identity ----
 const ADJ = ['Shadow','Neon','Silent','Crimson','Frost','Iron','Lunar','Rapid','Ghost','Wild','Dark','Swift','Amber','Storm','Nova','Echo'];
 const NOUN = ['Fox','Wolf','Hawk','Tiger','Raven','Viper','Bear','Lynx','Falcon','Panther','Cobra','Owl','Shark','Dragon','Comet','Blade'];
 function randomHandle() {
@@ -187,56 +190,82 @@ let MY_NAME = localStorage.getItem('gc_handle');
 if (!MY_NAME) {
   MY_NAME = randomHandle();
   localStorage.setItem('gc_handle', MY_NAME);
-                                               }
+}
+const handleEl = document.getElementById('myHandle');
+handleEl.textContent = MY_NAME;
+handleEl.style.color = colorFor(MY_NAME);
+document.getElementById('reroll').addEventListener('click', () => {
+  MY_NAME = randomHandle();
+  localStorage.setItem('gc_handle', MY_NAME);
+  handleEl.textContent = MY_NAME;
+  handleEl.style.color = colorFor(MY_NAME);
+});
 
-    const seed = [
-      { name: 'Nova',   text: 'hey everyone, first time here 👋' },
-      { name: 'Kai',    text: 'welcome! this place is wild' },
-      { name: 'Nova',   text: 'what country are you all from?' },
-      { name: 'Zephyr', text: 'brazil 🇧🇷' },
-      { name: 'Kai',    text: 'japan 🇯🇵' },
-    ];
+// ---- Render one message ----
+function addMessage(name, text, isMine, time) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (isMine ? 'mine' : 'other');
 
-    function addMessage(name, text, isMine, time) {
-      const wrap = document.createElement('div');
-      wrap.className = 'msg ' + (isMine ? 'mine' : 'other');
+  const nameEl = document.createElement('div');
+  nameEl.className = 'name';
+  nameEl.textContent = isMine ? name + ' (you)' : name;
+  nameEl.style.color = colorFor(name);
+  if (isMine) nameEl.style.opacity = '0.65';
+  wrap.appendChild(nameEl);
 
-      if (!isMine) {
-        const nameEl = document.createElement('div');
-        nameEl.className = 'name';
-        nameEl.textContent = name;
-        nameEl.style.color = colorFor(name);
-        wrap.appendChild(nameEl);
-      }
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
 
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      bubble.textContent = text;
-      wrap.appendChild(bubble);
+  const timeEl = document.createElement('div');
+  timeEl.className = 'time';
+  timeEl.textContent = time || timeNow();
+  wrap.appendChild(timeEl);
 
-      const timeEl = document.createElement('div');
-      timeEl.className = 'time';
-      timeEl.textContent = time || timeNow();
-      wrap.appendChild(timeEl);
+  messagesEl.appendChild(wrap);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
 
-      messagesEl.appendChild(wrap);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
+// ---- Load existing messages from Supabase ----
+async function loadMessages() {
+  const { data, error } = await sb
+    .from('messages')
+    .select('*')
+    .order('created_at', { ascending: true })
+    .limit(100);
+  if (error) {
+    console.error('Load error:', error);
+    return;
+  }
+  messagesEl.innerHTML = '';
+  data.forEach(m => addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at)));
+}
 
-    // Load seed messages
-    seed.forEach((m, i) => addMessage(m.name, m.text, false, '00:0' + i));
+// ---- Send a message ----
+async function send() {
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = '';
+  const { error } = await sb.from('messages').insert({ name: MY_NAME, text: text });
+  if (error) {
+    console.error('Send error:', error);
+    alert('Could not send: ' + error.message);
+  }
+}
+sendBtn.addEventListener('click', send);
+inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
-    // Send handler
-    function send() {
-      const text = inputEl.value.trim();
-      if (!text) return;
-      addMessage(MY_NAME, text, true);
-      inputEl.value = '';
-      inputEl.focus();
-      // Day 3: push to Firebase here
-    }
-    sendBtn.addEventListener('click', send);
-    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-  </script>
+// ---- Real-time: listen for new messages ----
+sb.channel('messages-channel')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+    const m = payload.new;
+    addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
+  })
+  .subscribe();
+
+// ---- Start ----
+loadMessages();
+     </script>
 </body>
 </html>
