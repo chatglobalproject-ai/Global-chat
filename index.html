@@ -265,6 +265,7 @@ sb.channel('messages-channel')
   .subscribe();
 
 // ---- Start ----
+    window.onerror = function(msg) { alert("Error: " + msg); };
 loadMessages();
      </script>
 </body>
