@@ -18,6 +18,7 @@
     }
     body { display: flex; flex-direction: column; }
 
+    /* --- NEW HEADER STYLES --- */
     header {
       padding: 14px 16px;
       background: #161c2b;
@@ -26,6 +27,14 @@
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
+    }
+    header .brand { display: flex; flex-direction: column; gap: 3px; }
+    header .you { font-size: 11px; color: #8b93a7; }
+    header .you span { color: #6ee7ff; font-weight: 600; }
+    header .you button {
+      background: none; border: none; color: #a78bfa;
+      font-size: 11px; font-weight: 600; padding: 0 2px;
+      cursor: pointer; text-decoration: underline; font-family: inherit;
     }
     header h1 {
       font-size: 17px;
@@ -144,8 +153,12 @@
   </style>
 </head>
 <body>
+  <!-- FIXED HTML HEADER -->
   <header>
-    <h1>GLOBAL CHAT</h1>
+    <div class="brand">
+      <h1>GLOBAL CHAT</h1>
+      <div class="you">you are <span id="myHandle">...</span> · <button id="reroll">new identity</button></div>
+    </div>
     <div class="online"><span class="dot"></span><span id="onlineCount">1 online</span></div>
   </header>
 
@@ -158,119 +171,118 @@
 
   <script>
     // ---- Supabase connection ----
-const SUPABASE_URL = 'https://kkeflppljnbjukqyvjyy.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_t1c4zM_0sXeL9sl8_nwL1Q_DxqsFgU7';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    window.onerror = function(msg) { alert("🚨 ERROR: " + msg); };
+    const SUPABASE_URL = 'https://kkeflppljnbjukqyvjyy.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_t1c4zM_0sXeL9sl8_nwL1Q_DxqsFgU7';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const COLORS = ['#6ee7ff','#a78bfa','#f472b6','#facc15','#34d399','#fb923c','#60a5fa'];
-function colorFor(name) {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return COLORS[Math.abs(hash) % COLORS.length];
-}
-function timeNow(iso) {
-  const d = iso ? new Date(iso) : new Date();
-  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
-}
+    const COLORS = ['#6ee7ff','#a78bfa','#f472b6','#facc15','#34d399','#fb923c','#60a5fa'];
+    function colorFor(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      return COLORS[Math.abs(hash) % COLORS.length];
+    }
+    function timeNow(iso) {
+      const d = iso ? new Date(iso) : new Date();
+      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    }
 
-const messagesEl = document.getElementById('messages');
-const inputEl = document.getElementById('input');
-const sendBtn = document.getElementById('send');
+    const messagesEl = document.getElementById('messages');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
 
-// ---- Anonymous identity ----
-const ADJ = ['Shadow','Neon','Silent','Crimson','Frost','Iron','Lunar','Rapid','Ghost','Wild','Dark','Swift','Amber','Storm','Nova','Echo'];
-const NOUN = ['Fox','Wolf','Hawk','Tiger','Raven','Viper','Bear','Lynx','Falcon','Panther','Cobra','Owl','Shark','Dragon','Comet','Blade'];
-function randomHandle() {
-  const a = ADJ[Math.floor(Math.random() * ADJ.length)];
-  const n = NOUN[Math.floor(Math.random() * NOUN.length)];
-  const num = Math.floor(Math.random() * 90) + 10;
-  return a + n + num;
-}
-let MY_NAME = localStorage.getItem('gc_handle');
-if (!MY_NAME) {
-  MY_NAME = randomHandle();
-  localStorage.setItem('gc_handle', MY_NAME);
-}
-const handleEl = document.getElementById('myHandle');
-handleEl.textContent = MY_NAME;
-handleEl.style.color = colorFor(MY_NAME);
-document.getElementById('reroll').addEventListener('click', () => {
-  MY_NAME = randomHandle();
-  localStorage.setItem('gc_handle', MY_NAME);
-  handleEl.textContent = MY_NAME;
-  handleEl.style.color = colorFor(MY_NAME);
-});
+    // ---- Anonymous identity ----
+    const ADJ = ['Shadow','Neon','Silent','Crimson','Frost','Iron','Lunar','Rapid','Ghost','Wild','Dark','Swift','Amber','Storm','Nova','Echo'];
+    const NOUN = ['Fox','Wolf','Hawk','Tiger','Raven','Viper','Bear','Lynx','Falcon','Panther','Cobra','Owl','Shark','Dragon','Comet','Blade'];
+    function randomHandle() {
+      const a = ADJ[Math.floor(Math.random() * ADJ.length)];
+      const n = NOUN[Math.floor(Math.random() * NOUN.length)];
+      const num = Math.floor(Math.random() * 90) + 10;
+      return a + n + num;
+    }
+    
+    let MY_NAME = localStorage.getItem('gc_handle');
+    if (!MY_NAME) {
+      MY_NAME = randomHandle();
+      localStorage.setItem('gc_handle', MY_NAME);
+    }
+    
+    const handleEl = document.getElementById('myHandle');
+    handleEl.textContent = MY_NAME;
+    handleEl.style.color = colorFor(MY_NAME);
+    
+    document.getElementById('reroll').addEventListener('click', () => {
+      MY_NAME = randomHandle();
+      localStorage.setItem('gc_handle', MY_NAME);
+      handleEl.textContent = MY_NAME;
+      handleEl.style.color = colorFor(MY_NAME);
+    });
 
-// ---- Render one message ----
-function addMessage(name, text, isMine, time) {
-  const wrap = document.createElement('div');
-  wrap.className = 'msg ' + (isMine ? 'mine' : 'other');
+    // ---- Render one message ----
+    function addMessage(name, text, isMine, time) {
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (isMine ? 'mine' : 'other');
 
-  const nameEl = document.createElement('div');
-  nameEl.className = 'name';
-  nameEl.textContent = isMine ? name + ' (you)' : name;
-  nameEl.style.color = colorFor(name);
-  if (isMine) nameEl.style.opacity = '0.65';
-  wrap.appendChild(nameEl);
+      const nameEl = document.createElement('div');
+      nameEl.className = 'name';
+      nameEl.textContent = isMine ? name + ' (you)' : name;
+      nameEl.style.color = colorFor(name);
+      if (isMine) nameEl.style.opacity = '0.65';
+      wrap.appendChild(nameEl);
 
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  bubble.textContent = text;
-  wrap.appendChild(bubble);
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
 
-  const timeEl = document.createElement('div');
-  timeEl.className = 'time';
-  timeEl.textContent = time || timeNow();
-  wrap.appendChild(timeEl);
+      const timeEl = document.createElement('div');
+      timeEl.className = 'time';
+      timeEl.textContent = time || timeNow();
+      wrap.appendChild(timeEl);
 
-  messagesEl.appendChild(wrap);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-}
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
 
-// ---- Load existing messages from Supabase ----
-async function loadMessages() {
-  const { data, error } = await sb
-    .from('messages')
-    .select('*')
-    .order('created_at', { ascending: true })
-    .limit(100);
-  if (error) {
-    console.error('Load error:', error);
-    return;
-  }
-  messagesEl.innerHTML = '';
-  data.forEach(m => addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at)));
-}
+    // ---- Load existing messages from Supabase ----
+    async function loadMessages() {
+      const { data, error } = await sb
+        .from('messages')
+        .select('*')
+        .order('created_at', { ascending: true })
+        .limit(100);
+      if (error) {
+        console.error('Load error:', error);
+        return;
+      }
+      messagesEl.innerHTML = '';
+      data.forEach(m => addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at)));
+    }
 
-// ---- Send a message ----
-async function send() {
-  const text = inputEl.value.trim();
-  if (!text) return;
-  inputEl.value = '';
-  
-  // Add this alert to see if the function even starts
-  alert("Sending: " + text); 
+    // ---- Send a message ----
+    async function send() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      inputEl.value = '';
+      
+      const { error } = await sb.from('messages').insert({ name: MY_NAME, text: text });
+      if (error) {
+        alert('Could not send: ' + error.message);
+      }
+    }
+    
+    sendBtn.addEventListener('click', send);
+    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
-  const { error } = await sb.from('messages').insert({ name: MY_NAME, text: text });
-  if (error) {
-    alert('Supabase Error: ' + error.message);
-  }
-}
-sendBtn.addEventListener('click', send);
-inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+    // ---- Real-time: listen for new messages ----
+    sb.channel('messages-channel')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+        const m = payload.new;
+        addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
+      })
+      .subscribe();
 
-// ---- Real-time: listen for new messages ----
-sb.channel('messages-channel')
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-    const m = payload.new;
-    addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
-  })
-  .subscribe();
-
-// ---- Start ----
-    window.onerror = function(msg) { alert("Error: " + msg); };
-loadMessages();
-     </script>
+    // ---- Start ----
+    loadMessages();
+  </script>
 </body>
 </html>
