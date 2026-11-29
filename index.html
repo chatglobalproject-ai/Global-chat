@@ -274,12 +274,17 @@
     inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
     // ---- Real-time: listen for new messages ----
-    sb.channel('messages-channel')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-        const m = payload.new;
-        addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
-      })
-      .subscribe();
+sb.channel('messages-channel')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+    const m = payload.new;
+    addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
+  })
+  .on('system', { event: 'connected' }, () => {
+    // This forces a refresh of messages whenever the connection is re-established
+    loadMessages(); 
+  })
+  .subscribe();
+    
 
     // ---- Start ----
     loadMessages();
