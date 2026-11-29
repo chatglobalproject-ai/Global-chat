@@ -161,6 +161,7 @@
 const SUPABASE_URL = 'https://kkeflppljnbjukqyvjyy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_t1c4zM_0sXeL9sl8_nwL1Q_DxqsFgU7';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    window.onerror = function(msg) { alert("🚨 ERROR: " + msg); };
 
 const COLORS = ['#6ee7ff','#a78bfa','#f472b6','#facc15','#34d399','#fb923c','#60a5fa'];
 function colorFor(name) {
@@ -247,10 +248,13 @@ async function send() {
   const text = inputEl.value.trim();
   if (!text) return;
   inputEl.value = '';
+  
+  // Add this alert to see if the function even starts
+  alert("Sending: " + text); 
+
   const { error } = await sb.from('messages').insert({ name: MY_NAME, text: text });
   if (error) {
-    console.error('Send error:', error);
-    alert('Could not send: ' + error.message);
+    alert('Supabase Error: ' + error.message);
   }
 }
 sendBtn.addEventListener('click', send);
