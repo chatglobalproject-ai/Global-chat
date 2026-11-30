@@ -18,7 +18,6 @@
     }
     body { display: flex; flex-direction: column; }
 
-    /* --- NEW HEADER STYLES --- */
     header {
       padding: 14px 16px;
       background: #161c2b;
@@ -96,6 +95,7 @@
       line-height: 1.35;
       word-wrap: break-word;
       overflow-wrap: break-word;
+      cursor: pointer; /* Shows it can be tapped */
     }
     .msg.other .bubble {
       background: #1d2537;
@@ -153,7 +153,6 @@
   </style>
 </head>
 <body>
-  <!-- FIXED HTML HEADER -->
   <header>
     <div class="brand">
       <h1>GLOBAL CHAT</h1>
@@ -174,6 +173,13 @@
     const SUPABASE_URL = 'https://kkeflppljnbjukqyvjyy.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_t1c4zM_0sXeL9sl8_nwL1Q_DxqsFgU7';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ---- MODERATION: BANNED WORDS (Change this list!) ----
+    const BANNED_WORDS = ['spam', 'scam', 'hate', 'badword1', 'badword2'];
+    function containsBannedWord(text) {
+      const lower = text.toLowerCase();
+      return BANNED_WORDS.some(word => lower.includes(word));
+    }
 
     const COLORS = ['#6ee7ff','#a78bfa','#f472b6','#facc15','#34d399','#fb923c','#60a5fa'];
     function colorFor(name) {
@@ -218,7 +224,7 @@
     });
 
     // ---- Render one message ----
-    function addMessage(name, text, isMine, time) {
+    function addMessage(id, name, text, isMine, time) {
       const wrap = document.createElement('div');
       wrap.className = 'msg ' + (isMine ? 'mine' : 'other');
 
@@ -232,6 +238,16 @@
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
       bubble.textContent = text;
+      
+      // Admin Kill Switch (Tap to delete)
+      bubble.addEventListener('click', async () => {
+        if (confirm("Delete this message?")) {
+          const { error } = await sb.from('messages').delete().eq('id', id);
+          if (error) alert("Error deleting: " + error.message);
+          else wrap.remove(); // Remove from screen instantly
+        }
+      });
+
       wrap.appendChild(bubble);
 
       const timeEl = document.createElement('div');
@@ -255,36 +271,37 @@
         return;
       }
       messagesEl.innerHTML = '';
-      data.forEach(m => addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at)));
+      data.forEach(m => addMessage(m.id, m.name, m.text, m.name === MY_NAME, timeNow(m.created_at)));
     }
 
     // ---- Send a message ----
     async function send() {
       const text = inputEl.value.trim();
       if (!text) return;
-      inputEl.value = '';
       
-      const { error } = await sb.from('messages').insert({ name: MY_NAME, text: text });
-      if (error) {
-        alert('Could not send: ' + error.message);
+      if (containsBannedWord(text)) {
+        alert("⚠️ Message blocked: Contains banned words.");
+        return;
       }
+
+      inputEl.value = '';
+      const { error } = await sb.from('messages').insert({ name: MY_NAME, text: text });
+      if (error) alert('Could not send: ' + error.message);
     }
     
     sendBtn.addEventListener('click', send);
     inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
     // ---- Real-time: listen for new messages ----
-sb.channel('messages-channel')
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-    const m = payload.new;
-    addMessage(m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
-  })
-  .on('system', { event: 'connected' }, () => {
-    // This forces a refresh of messages whenever the connection is re-established
-    loadMessages(); 
-  })
-  .subscribe();
-    
+    sb.channel('messages-channel')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+        const m = payload.new;
+        addMessage(m.id, m.name, m.text, m.name === MY_NAME, timeNow(m.created_at));
+      })
+      .on('system', { event: 'connected' }, () => {
+        loadMessages(); 
+      })
+      .subscribe();
 
     // ---- Start ----
     loadMessages();
