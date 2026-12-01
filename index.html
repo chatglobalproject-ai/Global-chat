@@ -56,17 +56,38 @@
       box-shadow: 0 0 8px #22c55e;
     }
 
-    /* Superchat Wall */
+    /* Superchat Wall (Horizontal Scroll) */
     #superchat-wall {
+      display: none;
       background: linear-gradient(135deg, #2a2410, #161c2b);
       border-bottom: 2px solid #facc15;
-      padding: 10px 16px;
-      animation: pop 0.3s ease-out;
+      padding: 10px 12px;
       flex-shrink: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      gap: 10px;
+      scrollbar-width: none; 
     }
+    #superchat-wall::-webkit-scrollbar { display: none; }
+    
+    .sc-box {
+      display: inline-block;
+      background: #1d2537;
+      border: 1px solid #facc15;
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-width: 200px;
+      white-space: normal;
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
     .sc-label { font-size: 10px; color: #facc15; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px; }
-    .sc-text { font-size: 15px; font-weight: 600; color: #fff; }
-    .sc-author { font-size: 12px; color: #facc15; margin-top: 4px; }
+    .sc-text { font-size: 14px; font-weight: 600; color: #fff; white-space: normal; }
+    .sc-author { font-size: 11px; color: #facc15; margin-top: 4px; }
 
     #messages {
       flex: 1;
@@ -190,9 +211,7 @@
   </header>
 
   <!-- SUPERCHAT WALL -->
-  <div id="superchat-wall" style="display: none;">
-    <div id="sc-content"></div>
-  </div>
+  <div id="superchat-wall"></div>
 
   <div id="messages"></div>
 
@@ -208,7 +227,7 @@
     const SUPABASE_KEY = 'sb_publishable_t1c4zM_0sXeL9sl8_nwL1Q_DxqsFgU7';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // ---- Moderation: Banned Words (Change this list!) ----
+    // ---- Moderation: Banned Words ----
     const BANNED_WORDS = ['spam', 'scam', 'hate', 'badword1', 'badword2'];
     function containsBannedWord(text) {
       const lower = text.toLowerCase();
@@ -273,7 +292,7 @@
       bubble.className = 'bubble';
       bubble.textContent = text;
       
-      // Admin Kill Switch (Tap to delete)
+      // Tap to delete normal messages (No password)
       bubble.addEventListener('click', async () => {
         if (confirm("Delete this message?")) {
           const { error } = await sb.from('messages').delete().eq('id', id);
@@ -340,8 +359,6 @@
     // ---- Superchat Logic ----
     const scBtn = document.getElementById('superchat-btn');
     const scWall = document.getElementById('superchat-wall');
-    const scContent = document.getElementById('sc-content');
-    let superchatTimer = null;
 
     scBtn.addEventListener('click', () => {
       const text = prompt("⭐ SUPERCHAT ($0.99) ⭐\nType your message to the world:");
@@ -359,19 +376,28 @@
     });
 
     function showSuperchat(name, text) {
-      scWall.style.display = 'block';
+      scWall.style.display = 'flex'; 
       
-      scContent.innerHTML = `
+      // Create a new box for this superchat
+      const box = document.createElement('div');
+      box.className = 'sc-box';
+      box.innerHTML = `
         <div class="sc-label">⭐ SUPERCHAT ⭐</div>
         <div class="sc-text">${text}</div>
         <div class="sc-author">— ${name}</div>
       `;
+      
+      scWall.appendChild(box);
+      
+      // Scroll to the newest message
+      scWall.scrollLeft = scWall.scrollWidth;
 
-      if (superchatTimer) clearTimeout(superchatTimer);
-
-      // Hide after 10 minutes (600,000 milliseconds)
-      superchatTimer = setTimeout(() => {
-        scWall.style.display = 'none';
+      // Remove this specific box after 10 minutes (No delete button attached to it)
+      setTimeout(() => {
+        box.remove(); 
+        if (scWall.children.length === 0) {
+          scWall.style.display = 'none';
+        }
       }, 600000); 
     }
 
