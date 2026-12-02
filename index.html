@@ -403,6 +403,11 @@
 
     // ---- Start ----
     loadMessages();
+    // ---- Register Service Worker for PWA ----
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/Global-chat/sw.js')
+    .then(() => console.log('Service Worker Registered'));
+}
   </script>
 </body>
 </html>
