@@ -1,0 +1,16 @@
+{
+  "name": "Global Chat",
+  "short_name": "GlobalChat",
+  "start_url": "/Global-chat/",
+  "display": "standalone",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "description": "Anonymous global chat. No signup. Just talk.",
+  "icons": [
+    {
+      "src": "https://api.iconify.design/mdi:chat-processing.svg?color=%236ee7ff",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
